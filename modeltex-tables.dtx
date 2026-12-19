@@ -6,6 +6,8 @@
 \usepackage{modeltex-tables}
 \usepackage{hyperref}
 \usepackage{fvextra}
+\fvset{breaklines,breakanywhere}
+\setlength{\emergencystretch}{2em}
 \DefineVerbatimEnvironment{modeltexmanualcode}{Verbatim}
   {fontsize=\footnotesize,breaklines,breakanywhere,breaksymbolleft={},breaksymbolright={},breakindent=1em,numbers=left,firstnumber=last,xleftmargin=2em,xrightmargin=0pt}
 \begin{document}
@@ -15,7 +17,7 @@
 % \fi
 % \title{\textsf{modeltex-tables}\\\large Analysis tables and House of Quality}
 % \author{Geraldo Xexéo}
-% \date{Version 0.2.0}
+% \date{Version 0.2.1}
 % \maketitle
 % SWOT, GUT, RACI, CRUD, risk matrices and QFD with native LaTeX tables.
 % \tableofcontents
@@ -23,32 +25,33 @@
 % \texttt{MTAnalysisTable} uses \texttt{tabular}. \texttt{MTAnalysisLongTable}
 % uses \texttt{longtable} with a repeated header. Pass a LaTeX column specification
 % and a header row to either environment. Use normal LaTeX cells and row breaks.
+% Keep the default outer column padding for shaded headers to meet the rules.
 %
 % \section{Analysis matrices}
-% \verb!\SWOTMatrix[pt]{strengths}{weaknesses}{opportunities}{threats}! accepts
+% \Verb!\SWOTMatrix[pt]{strengths}{weaknesses}{opportunities}{threats}! accepts
 % four text blocks and uses English headings by default. Choose \texttt{pt}
-% for Portuguese. In \verb!\GUTMatrix[heading]{rows}!, each
-% \verb!\GUTRow{item}{G}{U}{T}! takes three integers from 1 through 5. The last
+% for Portuguese. In \Verb!\GUTMatrix[heading]{rows}!, each
+% \Verb!\GUTRow{item}{G}{U}{T}! takes three integers from 1 through 5. The last
 % column shows the product of gravity, urgency and trend. Rows retain their
 % input order.
 %
-% \verb!\RACIMatrix!, \verb!\CRUDMatrix! and \verb!\RiskMatrix! take an optional
+% \Verb!\RACIMatrix!, \Verb!\CRUDMatrix! and \Verb!\RiskMatrix! take an optional
 % row heading, a comma-separated list of column names, and a body of
-% \verb!\AnalysisRow{label}{cells}! commands. Brace a heading or cell containing
+% \Verb!\AnalysisRow{label}{cells}! commands. Brace a heading or cell containing
 % a literal comma. Adjacent commas preserve an empty cell. A risk cell accepts
-% \verb!\RiskCell{low}{text}!, with \texttt{medium}, \texttt{high} and
+% \Verb!\RiskCell{low}{text}!, with \texttt{medium}, \texttt{high} and
 % \texttt{critical} as the other levels. Keep a textual grade for accessibility.
 %
 % \section{QFD and its triangular panels}
-% \verb!\QFDMatrix[options]{columns}{entries}! typesets the relationship grid
-% with \texttt{tabular}. Supply the rows as \verb!\QFDRow{need}{relationships}!.
+% \Verb!\QFDMatrix[options]{columns}{entries}! typesets the relationship grid
+% with \texttt{tabular}. Supply the rows as \Verb!\QFDRow{need}{relationships}!.
 % The values may be numbers, symbols or text. Importance can be included in
-% the need label. The options \verb!label width!, \verb!cell width!,
-% \verb!row height! and \verb!corner! control the geometry and corner heading.
+% the need label. The options \Verb!label width!, \Verb!cell width!,
+% \Verb!row height! and \Verb!corner! control the geometry and corner heading.
 % Increase the row height for wrapped content.
 %
-% \verb!\QFDRoof{i}{j}{symbol}! supplies a column pair and
-% \verb!\QFDSide{i}{j}{symbol}! supplies a row pair. Use one-based indices
+% \Verb!\QFDRoof{i}{j}{symbol}! supplies a column pair and
+% \Verb!\QFDSide{i}{j}{symbol}! supplies a row pair. Use one-based indices
 % with \(i<j\). Each panel is optional and uses TikZ only for the triangular
 % correlations. The central matrix is a native LaTeX table in all configurations.
 %
@@ -63,7 +66,7 @@
 %    \begin{modeltexmanualcode}
 %<*package>
 \NeedsTeXFormat{LaTeX2e}[2021-11-15]
-\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.0 Analysis tables and QFD]
+\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.1 Analysis tables and QFD]
 \RequirePackage{array}
 \RequirePackage{booktabs}
 \RequirePackage{longtable}
@@ -98,7 +101,7 @@
   {\end{longtable}}
 \NewDocumentCommand\SWOTMatrix{O{en} +m +m +m +m}
   {
-    \begin{tabular}{@{}p{.46\linewidth}p{.46\linewidth}@{}}
+    \begin{tabular}{*{2}{p{\dimexpr.46\linewidth-\tabcolsep\relax}}}
     \toprule\rowcolor{mtTableHead}
     \str_if_eq:nnTF {#1}{pt}
       {\textbf{Forças}&\textbf{Fraquezas}}
@@ -141,7 +144,7 @@
     \tl_clear:N \l__mtta_rows_tl
     \cs_set_eq:NN \AnalysisRow \__mtta_matrix_row:nn
     #3
-    \begin{MTAnalysisTable}{@{}l*{\int_use:N \l__mtta_columns_int}{c}@{}}
+    \begin{MTAnalysisTable}{l*{\int_use:N \l__mtta_columns_int}{c}}
       {\textbf{#1}\tl_use:N \l__mtta_columns_tl}
     \tl_use:N \l__mtta_rows_tl
     \end{MTAnalysisTable}
@@ -176,7 +179,7 @@
   {
     \group_begin:
     \cs_set_eq:NN \GUTRow \__mtta_gut_row:nnnn
-    \begin{MTAnalysisTable}{@{}lcccc@{}}{\textbf{#1}&G&U&T&\textbf{G$\times$U$\times$T}}
+    \begin{MTAnalysisTable}{lcccc}{\textbf{#1}&G&U&T&\textbf{G$\times$U$\times$T}}
       #2
     \end{MTAnalysisTable}
     \group_end:

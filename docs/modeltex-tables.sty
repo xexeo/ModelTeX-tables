@@ -8,7 +8,7 @@
 %% Copyright (C) 2026 Geraldo Xexéo. LPPL 1.3c or later.
 %% Generated file. Edit the dtx source.
 \NeedsTeXFormat{LaTeX2e}[2021-11-15]
-\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.0 Analysis tables and QFD]
+\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.1 Analysis tables and QFD]
 \RequirePackage{array}
 \RequirePackage{booktabs}
 \RequirePackage{longtable}
@@ -43,7 +43,7 @@
   {\end{longtable}}
 \NewDocumentCommand\SWOTMatrix{O{en} +m +m +m +m}
   {
-    \begin{tabular}{@{}p{.46\linewidth}p{.46\linewidth}@{}}
+    \begin{tabular}{*{2}{p{\dimexpr.46\linewidth-\tabcolsep\relax}}}
     \toprule\rowcolor{mtTableHead}
     \str_if_eq:nnTF {#1}{pt}
       {\textbf{Forças}&\textbf{Fraquezas}}
@@ -86,7 +86,7 @@
     \tl_clear:N \l__mtta_rows_tl
     \cs_set_eq:NN \AnalysisRow \__mtta_matrix_row:nn
     #3
-    \begin{MTAnalysisTable}{@{}l*{\int_use:N \l__mtta_columns_int}{c}@{}}
+    \begin{MTAnalysisTable}{l*{\int_use:N \l__mtta_columns_int}{c}}
       {\textbf{#1}\tl_use:N \l__mtta_columns_tl}
     \tl_use:N \l__mtta_rows_tl
     \end{MTAnalysisTable}
@@ -121,7 +121,7 @@
   {
     \group_begin:
     \cs_set_eq:NN \GUTRow \__mtta_gut_row:nnnn
-    \begin{MTAnalysisTable}{@{}lcccc@{}}{\textbf{#1}&G&U&T&\textbf{G$\times$U$\times$T}}
+    \begin{MTAnalysisTable}{lcccc}{\textbf{#1}&G&U&T&\textbf{G$\times$U$\times$T}}
       #2
     \end{MTAnalysisTable}
     \group_end:
