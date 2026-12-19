@@ -1,0 +1,322 @@
+% modeltex-tables.dtx. Copyright 2026 Geraldo Xexéo. LPPL 1.3c or later.
+% \iffalse
+%<*driver>
+\documentclass[a4paper,11pt]{ltxdoc}
+\usepackage[T1]{fontenc}
+\usepackage{modeltex-tables}
+\usepackage{hyperref}
+\begin{document}
+  \DocInput{modeltex-tables.dtx}
+\end{document}
+%</driver>
+% \fi
+% \title{\textsf{modeltex-tables}\\\large Analysis tables and House of Quality}
+% \author{Geraldo Xexéo}
+% \date{Version 0.1.0}
+% \maketitle
+% SWOT, GUT, RACI, CRUD, risk matrices and QFD with native LaTeX tables.
+% \tableofcontents
+% \section{Native tables}
+% \texttt{MTAnalysisTable} uses \texttt{tabular}. \texttt{MTAnalysisLongTable}
+% uses \texttt{longtable} with a repeated header. Pass a LaTeX column specification
+% and a header row to either environment. Use normal LaTeX cells and row breaks.
+%
+% \section{Analysis matrices}
+% \verb!\SWOTMatrix[pt]{strengths}{weaknesses}{opportunities}{threats}! accepts
+% four text blocks and uses English headings by default. Choose \texttt{pt}
+% for Portuguese. In \verb!\GUTMatrix[heading]{rows}!, each
+% \verb!\GUTRow{item}{G}{U}{T}! takes three integers from 1 through 5. The last
+% column shows the product of gravity, urgency and trend. Rows retain their
+% input order.
+%
+% \verb!\RACIMatrix!, \verb!\CRUDMatrix! and \verb!\RiskMatrix! take an optional
+% row heading, a comma-separated list of column names, and a body of
+% \verb!\AnalysisRow{label}{cells}! commands. Brace a heading or cell containing
+% a literal comma. Adjacent commas preserve an empty cell. A risk cell accepts
+% \verb!\RiskCell{low}{text}!, with \texttt{medium}, \texttt{high} and
+% \texttt{critical} as the other levels. Keep a textual grade for accessibility.
+%
+% \section{QFD and its triangular panels}
+% \verb!\QFDMatrix[options]{columns}{entries}! typesets the relationship grid
+% with \texttt{tabular}. Supply the rows as \verb!\QFDRow{need}{relationships}!.
+% The values may be numbers, symbols or text. Importance can be included in
+% the need label. The options \verb!label width!, \verb!cell width!,
+% \verb!row height! and \verb!corner! control the geometry and corner heading.
+% Increase the row height for wrapped content.
+%
+% \verb!\QFDRoof{i}{j}{symbol}! supplies a column pair and
+% \verb!\QFDSide{i}{j}{symbol}! supplies a row pair. Use one-based indices
+% with \(i<j\). Each panel is optional and uses TikZ only for the triangular
+% correlations. The central matrix is a native LaTeX table in all configurations.
+%
+% \section{Example}
+% \input{examples/demo-body.tex}
+%
+% \section{Canvases}
+% Use \texttt{canvaskit} for the books' canvases. A model-specific canvas can be
+% defined in an optional extension with its public declaration primitives.
+% \StopEventually{}
+% \section{Implementation}
+%    \begin{macrocode}
+%<*package>
+\NeedsTeXFormat{LaTeX2e}[2021-11-15]
+\ProvidesPackage{modeltex-tables}[2026/12/19 v0.1.0 Analysis tables and QFD]
+\RequirePackage{array}
+\RequirePackage{booktabs}
+\RequirePackage{longtable}
+\RequirePackage{colortbl}
+\RequirePackage{modeltex-base}
+\definecolor{mtTableHead}{HTML}{EBF3F5}
+\definecolor{mtQFDEdge}{HTML}{527482}
+\definecolor{mtRiskLow}{HTML}{DFF1E8}
+\definecolor{mtRiskMedium}{HTML}{FFF2CC}
+\definecolor{mtRiskHigh}{HTML}{FADFCB}
+\definecolor{mtRiskCritical}{HTML}{F6D3DB}
+\newsavebox{\mtqfdgrid}
+\newsavebox{\mtqfdside}
+\newsavebox{\mtqfdroof}
+\ExplSyntaxOn
+\msg_new:nnn {modeltex-tables}{width} {Expected~#1~matrix~cells.}
+\msg_new:nnn {modeltex-tables}{gut} {GUT~scores~must~be~integers~from~1~to~5.}
+\msg_new:nnn {modeltex-tables}{risk} {Unknown~risk~level~'#1'.}
+\msg_new:nnn {modeltex-tables}{pair} {QFD~indices~must~satisfy~1~<=~i~<~j~<=~#1.}
+\msg_new:nnn {modeltex-tables}{empty} {The~matrix~requires~at~least~one~row~and~column.}
+
+\NewDocumentEnvironment{MTAnalysisTable}{m m}
+  {\begin{tabular}{#1}\toprule\rowcolor{mtTableHead}#2\\\midrule}
+  {\bottomrule\end{tabular}}
+\NewDocumentEnvironment{MTAnalysisLongTable}{m m}
+  {
+    \begin{longtable}{#1}
+    \toprule\rowcolor{mtTableHead}#2\\\midrule\endfirsthead
+    \toprule\rowcolor{mtTableHead}#2\\\midrule\endhead
+    \midrule\endfoot\bottomrule\endlastfoot
+  }
+  {\end{longtable}}
+\NewDocumentCommand\SWOTMatrix{O{en} +m +m +m +m}
+  {
+    \begin{tabular}{@{}p{.46\linewidth}p{.46\linewidth}@{}}
+    \toprule\rowcolor{mtTableHead}
+    \str_if_eq:nnTF {#1}{pt}
+      {\textbf{Forças}&\textbf{Fraquezas}}
+      {\textbf{Strengths}&\textbf{Weaknesses}}\\
+    #2&#3\\\midrule\rowcolor{mtTableHead}
+    \str_if_eq:nnTF {#1}{pt}
+      {\textbf{Oportunidades}&\textbf{Ameaças}}
+      {\textbf{Opportunities}&\textbf{Threats}}\\
+    #4&#5\\\bottomrule
+    \end{tabular}
+  }
+
+\seq_new:N \l__mtta_cells_seq
+\tl_new:N \l__mtta_rows_tl
+\tl_new:N \l__mtta_columns_tl
+\int_new:N \l__mtta_columns_int
+\cs_new_protected:Npn \__mtta_columns:n #1
+  {
+    \seq_set_split:Nnn \l__mtta_cells_seq {,}{#1}
+    \int_set:Nn \l__mtta_columns_int {\seq_count:N \l__mtta_cells_seq}
+    \tl_clear:N \l__mtta_columns_tl
+    \seq_map_inline:Nn \l__mtta_cells_seq
+      {\tl_put_right:Nn \l__mtta_columns_tl {&\textbf{##1}}}
+  }
+\cs_new_protected:Npn \__mtta_matrix_row:nn #1#2
+  {
+    \seq_set_split:Nnn \l__mtta_cells_seq {,}{#2}
+    \int_compare:nNnTF {\seq_count:N \l__mtta_cells_seq} = {\l__mtta_columns_int}
+      {
+        \tl_put_right:Nn \l__mtta_rows_tl {#1}
+        \seq_map_inline:Nn \l__mtta_cells_seq {\tl_put_right:Nn \l__mtta_rows_tl {&##1}}
+        \tl_put_right:Nn \l__mtta_rows_tl {\\}
+      }
+      {\msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
+  }
+\cs_new_protected:Npn \__mtta_matrix:nnn #1#2#3
+  {
+    \group_begin:
+    \__mtta_columns:n {#2}
+    \tl_clear:N \l__mtta_rows_tl
+    \cs_set_eq:NN \AnalysisRow \__mtta_matrix_row:nn
+    #3
+    \begin{MTAnalysisTable}{@{}l*{\int_use:N \l__mtta_columns_int}{c}@{}}
+      {\textbf{#1}\tl_use:N \l__mtta_columns_tl}
+    \tl_use:N \l__mtta_rows_tl
+    \end{MTAnalysisTable}
+    \group_end:
+  }
+\NewDocumentCommand\RACIMatrix{O{Activity} m +m}
+  {\__mtta_matrix:nnn {#1}{#2}{#3}}
+\NewDocumentCommand\CRUDMatrix{O{Operation} m +m}
+  {\__mtta_matrix:nnn {#1}{#2}{#3}}
+\NewDocumentCommand\RiskMatrix{O{Probability / impact} m +m}
+  {\__mtta_matrix:nnn {#1}{#2}{#3}}
+\NewDocumentCommand\RiskCell{m m}
+  {
+    \str_case:nnF {#1}
+      {
+        {low}{\cellcolor{mtRiskLow}}
+        {medium}{\cellcolor{mtRiskMedium}}
+        {high}{\cellcolor{mtRiskHigh}}
+        {critical}{\cellcolor{mtRiskCritical}}
+      }
+      {\msg_error:nnn {modeltex-tables}{risk}{#1}}
+    #2
+  }
+
+\cs_new_protected:Npn \__mtta_gut_row:nnnn #1#2#3#4
+  {
+    \regex_match:nnTF {\A[1-5],[1-5],[1-5]\Z} {#2,#3,#4}
+      {#1 & #2 & #3 & #4 & \int_eval:n {#2*#3*#4}\\}
+      {\msg_error:nn {modeltex-tables}{gut}}
+  }
+\NewDocumentCommand\GUTMatrix{O{Item} +m}
+  {
+    \group_begin:
+    \cs_set_eq:NN \GUTRow \__mtta_gut_row:nnnn
+    \begin{MTAnalysisTable}{@{}lcccc@{}}{\textbf{#1}&G&U&T&\textbf{G$\times$U$\times$T}}
+      #2
+    \end{MTAnalysisTable}
+    \group_end:
+  }
+
+% The relationship matrix is tabular. The triangular pair panels are separate
+% drawings aligned to its fixed row and column pitch.
+\dim_new:N \l__mtta_qfd_label_dim
+\dim_new:N \l__mtta_qfd_cell_dim
+\dim_new:N \l__mtta_qfd_row_dim
+\dim_new:N \l__mtta_qfd_xpitch_dim
+\dim_new:N \l__mtta_qfd_ypitch_dim
+\int_new:N \l__mtta_qfd_rows_int
+\prop_new:N \l__mtta_qfd_roof_prop
+\prop_new:N \l__mtta_qfd_side_prop
+\tl_new:N \l__mtta_qfd_corner_tl
+\keys_define:nn {modeltex-tables/qfd}
+  {
+    label~width .dim_set:N = \l__mtta_qfd_label_dim,
+    cell~width .dim_set:N = \l__mtta_qfd_cell_dim,
+    row~height .dim_set:N = \l__mtta_qfd_row_dim,
+    corner .tl_set:N = \l__mtta_qfd_corner_tl
+  }
+\cs_new_protected:Npn \__mtta_qfd_cell:nn #1#2
+  {\parbox[c][\l__mtta_qfd_row_dim][c]{#1}{\centering\small #2}}
+\cs_new_protected:Npn \__mtta_qfd_row:nn #1#2
+  {
+    \seq_set_split:Nnn \l__mtta_cells_seq {,}{#2}
+    \int_compare:nNnTF {\seq_count:N \l__mtta_cells_seq} = {\l__mtta_columns_int}
+      {
+        \int_incr:N \l__mtta_qfd_rows_int
+        \tl_put_right:Nn \l__mtta_rows_tl
+          {\__mtta_qfd_cell:nn {\l__mtta_qfd_label_dim}{#1}}
+        \seq_map_inline:Nn \l__mtta_cells_seq
+          {\tl_put_right:Nn \l__mtta_rows_tl {&\__mtta_qfd_cell:nn {\l__mtta_qfd_cell_dim}{##1}}}
+        \tl_put_right:Nn \l__mtta_rows_tl {\\\hline}
+      }
+      {\msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
+  }
+\cs_new_protected:Npn \__mtta_qfd_collect:Nnnn #1#2#3#4
+  {\prop_put:Nnn #1 {#2/#3}{#4}}
+\cs_new_protected:Npn \__mtta_qfd_index:nnn #1#2#3
+  {
+    \bool_if:nT {\int_compare_p:n {#2<1} || \int_compare_p:n {#2>=#3} || \int_compare_p:n {#3>#1}}
+      {\msg_error:nnx {modeltex-tables}{pair}{\int_eval:n {#1}}}
+  }
+\cs_new_protected:Npn \__mtta_qfd_check:nn #1#2
+  {\__mtta_qfd_check:w #1 \q_stop {#2}}
+\cs_new_protected:Npn \__mtta_qfd_check:w #1/#2 \q_stop #3
+  {\__mtta_qfd_index:nnn {#3}{#1}{#2}}
+\cs_new_protected:Npn \__mtta_qfd_diamond:nnNnn #1#2#3#4#5
+  {
+    \path[draw=mtQFDEdge,fill=mtTableHead]
+      ({#1-.5},{#2}) -- ({#1},{#2+.5}) -- ({#1+.5},{#2})
+      -- ({#1},{#2-.5}) -- cycle;
+    \prop_get:NnNT #3 {#4/#5} \l_tmpa_tl
+      {\node[inner~sep=0pt,font=\small] at ({#1},{#2}) {\tl_use:N \l_tmpa_tl};}
+  }
+\cs_new_protected:Npn \__mtta_qfd_roof_for:n #1
+  {
+    \int_step_inline:nnn {#1+1}{\l__mtta_columns_int}
+      {\__mtta_qfd_diamond:nnNnn
+        {(#1+##1-1)/2}{(##1-#1)/2}\l__mtta_qfd_roof_prop{#1}{##1}}
+  }
+\cs_new_protected:Npn \__mtta_qfd_side_for:n #1
+  {
+    \int_step_inline:nnn {#1+1}{\l__mtta_qfd_rows_int}
+      {\__mtta_qfd_diamond:nnNnn
+        {-(##1-#1)/2}{-(#1+##1+1)/2}\l__mtta_qfd_side_prop{#1}{##1}}
+  }
+\cs_new_protected:Npn \__mtta_qfd_boxes:
+  {
+    \sbox{\mtqfdroof}{}
+    \sbox{\mtqfdside}{}
+    \prop_if_empty:NF \l__mtta_qfd_roof_prop
+      {
+        \prop_map_inline:Nn \l__mtta_qfd_roof_prop
+          {\__mtta_qfd_check:nn {##1}{\l__mtta_columns_int}}
+        \sbox{\mtqfdroof}{
+          \begin{tikzpicture}[x=\l__mtta_qfd_xpitch_dim,y=\l__mtta_qfd_xpitch_dim]
+            \path[use~as~bounding~box] (0,0) rectangle
+              ({\int_use:N \l__mtta_columns_int},{\int_use:N \l__mtta_columns_int/2});
+            \int_step_function:nN {\l__mtta_columns_int-1} \__mtta_qfd_roof_for:n
+          \end{tikzpicture}}
+      }
+    \prop_if_empty:NF \l__mtta_qfd_side_prop
+      {
+        \prop_map_inline:Nn \l__mtta_qfd_side_prop
+          {\__mtta_qfd_check:nn {##1}{\l__mtta_qfd_rows_int}}
+        \sbox{\mtqfdside}{
+          \begin{tikzpicture}[x=\l__mtta_qfd_ypitch_dim,y=\l__mtta_qfd_ypitch_dim]
+            \path[use~as~bounding~box]
+              ({-\int_use:N \l__mtta_qfd_rows_int/2},{-\int_use:N \l__mtta_qfd_rows_int-1})
+              rectangle (0,0);
+            \int_step_function:nN {\l__mtta_qfd_rows_int-1} \__mtta_qfd_side_for:n
+          \end{tikzpicture}}
+      }
+    \sbox{\mtqfdgrid}{
+      \begin{tabular}{|@{}c@{}|*{\int_use:N \l__mtta_columns_int}{@{}c@{}|}}
+        \hline\rowcolor{mtTableHead}
+        \__mtta_qfd_cell:nn {\l__mtta_qfd_label_dim}{\bfseries\tl_use:N \l__mtta_qfd_corner_tl}
+        \tl_use:N \l__mtta_columns_tl \\\hline
+        \tl_use:N \l__mtta_rows_tl
+      \end{tabular}}
+  }
+\NewDocumentCommand\QFDMatrix{O{} m +m}
+  {
+    \group_begin:
+    \keys_set:nn {modeltex-tables/qfd}
+      {label~width=28mm,cell~width=20mm,row~height=9mm,corner=Needs,#1}
+    \renewcommand\arraystretch{0}
+    \dim_set:Nn \l__mtta_qfd_xpitch_dim {\l__mtta_qfd_cell_dim+\arrayrulewidth}
+    \dim_set:Nn \l__mtta_qfd_ypitch_dim {\l__mtta_qfd_row_dim+\arrayrulewidth}
+    \__mtta_columns:n {#2}
+    \tl_clear:N \l__mtta_columns_tl
+    \seq_map_inline:Nn \l__mtta_cells_seq
+      {\tl_put_right:Nn \l__mtta_columns_tl
+        {&\__mtta_qfd_cell:nn {\l__mtta_qfd_cell_dim}{\bfseries ##1}}}
+    \tl_clear:N \l__mtta_rows_tl
+    \int_zero:N \l__mtta_qfd_rows_int
+    \prop_clear:N \l__mtta_qfd_roof_prop
+    \prop_clear:N \l__mtta_qfd_side_prop
+    \cs_set_eq:NN \QFDRow \__mtta_qfd_row:nn
+    \cs_set_protected:Npn \QFDRoof ##1##2##3
+      {\__mtta_qfd_collect:Nnnn \l__mtta_qfd_roof_prop{##1}{##2}{##3}}
+    \cs_set_protected:Npn \QFDSide ##1##2##3
+      {\__mtta_qfd_collect:Nnnn \l__mtta_qfd_side_prop{##1}{##2}{##3}}
+    #3
+    \bool_if:nTF
+      {\tl_if_blank_p:n {#2} || \int_compare_p:n {\l__mtta_qfd_rows_int=0}}
+      {\msg_error:nn {modeltex-tables}{empty}}
+      {
+        \__mtta_qfd_boxes:
+        \leavevmode\vbox{
+          \hbox{\hskip\dim_eval:n{\wd\mtqfdside+\l__mtta_qfd_label_dim+\arrayrulewidth}
+            \usebox{\mtqfdroof}}
+          \nointerlineskip
+          \hbox{\raisebox{-\height}{\usebox{\mtqfdside}}
+                \raisebox{-\height}{\usebox{\mtqfdgrid}}}
+        }
+      }
+    \group_end:
+  }
+\ExplSyntaxOff
+%</package>
+%    \end{macrocode}
