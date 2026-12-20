@@ -8,26 +8,32 @@
 %% Copyright (C) 2026 Geraldo Xexéo. LPPL 1.3c or later.
 %% Generated file. Edit the dtx source.
 \NeedsTeXFormat{LaTeX2e}[2021-11-15]
-\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.1 Analysis tables and QFD]
+\ProvidesPackage{modeltex-tables}[2026/12/20 v0.3.0 Analysis tables and QFD]
 \RequirePackage{array}
 \RequirePackage{booktabs}
 \RequirePackage{longtable}
 \RequirePackage{colortbl}
-\RequirePackage{modeltex-base}
+\RequirePackage{modeltex-basic}[2026/12/20]
 \definecolor{mtTableHead}{HTML}{EBF3F5}
 \definecolor{mtQFDEdge}{HTML}{527482}
 \definecolor{mtRiskLow}{HTML}{DFF1E8}
 \definecolor{mtRiskMedium}{HTML}{FFF2CC}
 \definecolor{mtRiskHigh}{HTML}{FADFCB}
 \definecolor{mtRiskCritical}{HTML}{F6D3DB}
+\NewDocumentCommand\MTTablesMonochrome{}{%
+  \colorlet{mtTableHead}{white}%
+  \colorlet{mtQFDEdge}{black}%
+  \colorlet{mtRiskLow}{white}%
+  \colorlet{mtRiskMedium}{white}%
+  \colorlet{mtRiskHigh}{white}%
+  \colorlet{mtRiskCritical}{white}}
 \newsavebox{\mtqfdgrid}
-\newsavebox{\mtqfdside}
-\newsavebox{\mtqfdroof}
 \ExplSyntaxOn
 \msg_new:nnn {modeltex-tables}{width} {Expected~#1~matrix~cells.}
 \msg_new:nnn {modeltex-tables}{gut} {GUT~scores~must~be~integers~from~1~to~5.}
 \msg_new:nnn {modeltex-tables}{risk} {Unknown~risk~level~'#1'.}
 \msg_new:nnn {modeltex-tables}{pair} {QFD~indices~must~satisfy~1~<=~i~<~j~<=~#1.}
+\msg_new:nnn {modeltex-tables}{integer} {QFD~index~'#1'~must~be~a~positive~integer.}
 \msg_new:nnn {modeltex-tables}{empty} {The~matrix~requires~at~least~one~row~and~column.}
 
 \NewDocumentEnvironment{MTAnalysisTable}{m m}
@@ -137,12 +143,15 @@
 \prop_new:N \l__mtta_qfd_roof_prop
 \prop_new:N \l__mtta_qfd_side_prop
 \tl_new:N \l__mtta_qfd_corner_tl
+\bool_new:N \l__mtta_qfd_valid_bool
 \keys_define:nn {modeltex-tables/qfd}
   {
     label~width .dim_set:N = \l__mtta_qfd_label_dim,
     cell~width .dim_set:N = \l__mtta_qfd_cell_dim,
     row~height .dim_set:N = \l__mtta_qfd_row_dim,
-    corner .tl_set:N = \l__mtta_qfd_corner_tl
+    corner .tl_set:N = \l__mtta_qfd_corner_tl,
+    monochrome .code:n = \MTTablesMonochrome,
+    monochrome .value_forbidden:n = true
   }
 \cs_new_protected:Npn \__mtta_qfd_strut:
   {\rule[\dim_eval:n{-.5\l__mtta_qfd_row_dim+.33em}]{0pt}{\l__mtta_qfd_row_dim}}
@@ -156,38 +165,52 @@
         \seq_map_inline:Nn \l__mtta_cells_seq {\tl_put_right:Nn \l__mtta_rows_tl {&\__mtta_qfd_strut: ##1}}
         \tl_put_right:Nn \l__mtta_rows_tl {\\\hline}
       }
-      {\msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
+      {\bool_set_false:N \l__mtta_qfd_valid_bool
+       \msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
   }
 \cs_new_protected:Npn \__mtta_qfd_collect:Nnnn #1#2#3#4
-  {\prop_put:Nnn #1 {#2/#3}{#4}}
+  {
+    \regex_match:nnTF {\A\s*[0-9]+\s*,\s*[0-9]+\s*\Z} {#2,#3}
+      {\exp_args:NNx \prop_put:Nnn #1 {\int_eval:n{#2}/\int_eval:n{#3}} {#4}}
+      {
+        \bool_set_false:N \l__mtta_qfd_valid_bool
+        \msg_error:nnn {modeltex-tables}{integer} {#2,#3}
+      }
+  }
 \cs_new_protected:Npn \__mtta_qfd_check:nn #1#2
   {\__mtta_qfd_check:w #1 \q_stop {#2}}
 \cs_new_protected:Npn \__mtta_qfd_check:w #1/#2 \q_stop #3
   {
     \bool_if:nT {\int_compare_p:n {#1<1} || \int_compare_p:n {#1>=#2} || \int_compare_p:n {#2>#3}}
-      {\msg_error:nnx {modeltex-tables}{pair}{\int_eval:n {#3}}}
-  }
-\cs_new_protected:Npn \__mtta_qfd_diamond:nnNnn #1#2#3#4#5
-  {
-    \prop_get:NnNT #3 {#4/#5} \l_tmpa_tl
       {
-        \path[draw=mtQFDEdge,fill=mtTableHead]
-          ({#1-.5},{#2}) -- ({#1},{#2+.5}) -- ({#1+.5},{#2})
-          -- ({#1},{#2-.5}) -- cycle;
-        \node[inner~sep=0pt,font=\small] at ({#1},{#2}) {\tl_use:N \l_tmpa_tl};
+        \bool_set_false:N \l__mtta_qfd_valid_bool
+        \msg_error:nnx {modeltex-tables}{pair}{\int_eval:n {#3}}
       }
   }
-\cs_new_protected:Npn \__mtta_qfd_roof_for:n #1
+\cs_new_protected:Npn \__mtta_qfd_diamond:nnnn #1#2#3#4
   {
-    \int_step_inline:nnn {#1+1}{\l__mtta_columns_int}
-      {\__mtta_qfd_diamond:nnNnn
-        {(#1+##1-1)/2}{(##1-#1)/2}\l__mtta_qfd_roof_prop{#1}{##1}}
+    \path[draw=mtQFDEdge,fill=mtTableHead]
+      ({#1-.5},{#2}) -- ({#1},{#2+.5}) -- ({#1+.5},{#2})
+      -- ({#1},{#2-.5}) -- cycle;
+    \node[inner~sep=0pt,font=\small] (#3) at ({#1},{#2}) {#4};
   }
-\cs_new_protected:Npn \__mtta_qfd_side_for:n #1
+\cs_new_protected:Npn \__mtta_qfd_roof:nnnn #1#2#3#4
+  {\__mtta_qfd_diamond:nnnn {(#1+#2-1)/2}{(#2-#1)/2}{#3}{#4}}
+\cs_new_protected:Npn \__mtta_qfd_side:nnnn #1#2#3#4
+  {\__mtta_qfd_diamond:nnnn {-(#2-#1)/2}{-(#1+#2-1)/2}{#3}{#4}}
+\cs_new_protected:Npn \__mtta_qfd_stage:w #1/#2 \q_stop #3#4#5
   {
-    \int_step_inline:nnn {#1+1}{\l__mtta_qfd_rows_int}
-      {\__mtta_qfd_diamond:nnNnn
-        {-(##1-#1)/2}{-(#1+##1-1)/2}\l__mtta_qfd_side_prop{#1}{##1}}
+    \ModelTeXStageNode {mt-qfd-#3-#1-#2}
+      {
+        \begin{scope}[shift={(mt-qfd-grid.north~west)},#4]
+          \use:c {__mtta_qfd_#3:nnnn}{#1}{#2}{mt-qfd-#3-#1-#2}{#5}
+        \end{scope}
+      }
+  }
+\cs_new_protected:Npn \__mtta_qfd_panel:nn #1#2
+  {
+    \prop_map_inline:cn {l__mtta_qfd_#1_prop}
+      {\__mtta_qfd_stage:w ##1 \q_stop {#1}{#2}{##2}}
   }
 \NewDocumentCommand\QFDMatrix{O{} m +m}
   {
@@ -196,6 +219,7 @@
       {label~width=30mm,cell~width=20mm,row~height=10mm,corner=Needs,#1}
     \small
     \tl_clear:N \l__mtta_rows_tl
+    \bool_set_true:N \l__mtta_qfd_valid_bool
     \int_zero:N \l__mtta_qfd_rows_int
     \prop_clear:N \l__mtta_qfd_roof_prop
     \prop_clear:N \l__mtta_qfd_side_prop
@@ -218,43 +242,40 @@
           {\__mtta_qfd_check:nn {##1}{\l__mtta_columns_int}}
         \prop_map_inline:Nn \l__mtta_qfd_side_prop
           {\__mtta_qfd_check:nn {##1}{\l__mtta_qfd_rows_int}}
-        \setlength\tabcolsep{4pt}
-        \renewcommand\arraystretch{1}
-        \dim_set:Nn \l__mtta_qfd_xpitch_dim
-          {\l__mtta_qfd_cell_dim+2\tabcolsep+\arrayrulewidth}
-        \dim_set:Nn \l__mtta_qfd_lpitch_dim
-          {\l__mtta_qfd_label_dim+2\tabcolsep+\arrayrulewidth}
-        \dim_set:Nn \l__mtta_qfd_ypitch_dim
-          {\l__mtta_qfd_row_dim+\arrayrulewidth}
-        \sbox{\mtqfdgrid}{
-          \begin{tabular}{|>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_label_dim}}|
-              *{\int_use:N \l__mtta_columns_int}
-              {>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_cell_dim}}|}}
-            \hline\rowcolor{mtTableHead}
-            \__mtta_qfd_strut:\bfseries\tl_use:N \l__mtta_qfd_corner_tl
-            \tl_use:N \l__mtta_columns_tl \\\hline
-            \tl_use:N \l__mtta_rows_tl
-          \end{tabular}}
-        \leavevmode
-        \begin{tikzpicture}[baseline=(grid.south)]
-          \node[anchor=north~west,inner~sep=0pt] (grid) at (0,0) {\usebox{\mtqfdgrid}};
-          \prop_if_empty:NF \l__mtta_qfd_roof_prop
-            {
-              \begin{scope}[shift={(grid.north~west)},xshift=\l__mtta_qfd_lpitch_dim,
-                  x=\l__mtta_qfd_xpitch_dim,y=\l__mtta_qfd_xpitch_dim]
-                \int_step_function:nN {\l__mtta_columns_int-1} \__mtta_qfd_roof_for:n
-              \end{scope}
-            }
-          \prop_if_empty:NF \l__mtta_qfd_side_prop
-            {
-              \begin{scope}[shift={(grid.north~west)},yshift=-\l__mtta_qfd_ypitch_dim,
-                  x=\l__mtta_qfd_ypitch_dim,y=\l__mtta_qfd_ypitch_dim]
-                \int_step_function:nN {\l__mtta_qfd_rows_int-1} \__mtta_qfd_side_for:n
-              \end{scope}
-            }
-        \end{tikzpicture}
+        \bool_if:NT \l__mtta_qfd_valid_bool
+          {\__mtta_qfd_view:}
       }
     \group_end:
+  }
+\cs_new_protected:Npn \__mtta_qfd_view:
+  {
+    \setlength\tabcolsep{4pt}
+    \renewcommand\arraystretch{1}
+    \dim_set:Nn \l__mtta_qfd_xpitch_dim
+      {\l__mtta_qfd_cell_dim+2\tabcolsep+\arrayrulewidth}
+    \dim_set:Nn \l__mtta_qfd_lpitch_dim
+      {\l__mtta_qfd_label_dim+2\tabcolsep+\arrayrulewidth}
+    \dim_set:Nn \l__mtta_qfd_ypitch_dim
+      {\l__mtta_qfd_row_dim+\arrayrulewidth}
+    \sbox{\mtqfdgrid}{
+      \begin{tabular}{|>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_label_dim}}|
+          *{\int_use:N \l__mtta_columns_int}
+          {>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_cell_dim}}|}}
+        \hline\rowcolor{mtTableHead}
+        \__mtta_qfd_strut:\bfseries\tl_use:N \l__mtta_qfd_corner_tl
+        \tl_use:N \l__mtta_columns_tl \\\hline
+        \tl_use:N \l__mtta_rows_tl
+      \end{tabular}}
+    \leavevmode
+    \begin{basicdiagram}[baseline=(mt-qfd-grid.south)]
+      \ModelTeXStageNode{mt-qfd-grid}
+        {\node[anchor=north~west,inner~sep=0pt] (mt-qfd-grid)
+           at (0,0) {\usebox{\mtqfdgrid}};}
+      \__mtta_qfd_panel:nn {roof}
+        {xshift=\l__mtta_qfd_lpitch_dim,x=\l__mtta_qfd_xpitch_dim,y=\l__mtta_qfd_xpitch_dim}
+      \__mtta_qfd_panel:nn {side}
+        {yshift=-\l__mtta_qfd_ypitch_dim,x=\l__mtta_qfd_ypitch_dim,y=\l__mtta_qfd_ypitch_dim}
+    \end{basicdiagram}
   }
 \ExplSyntaxOff
 \endinput

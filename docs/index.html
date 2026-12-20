@@ -238,13 +238,24 @@
           <div class="fig"><img src="ex-qfd.png" alt="Rendered QFD House of Quality with roof and side correlation triangles"></div>
         </article>
 
+        <article class="example-card">
+          <h3>Monochrome QFD for printing</h3>
+          <p>Version 0.3.0 uses ModelTeX-basic for the triangular panels. The relationships in the middle still use native LaTeX table cells.</p>
+          <pre><code>\QFDMatrix[monochrome]{Alerts,Records}{%
+  \QFDRow{Availability}{9,3}
+  \QFDRow{Traceability}{3,9}
+  \QFDRoof{1}{2}{+}
+  \QFDSide{1}{2}{$-$}}</code></pre>
+          <div class="fig"><img src="ex-monochrome.png" alt="Black and white House of Quality with a triangle above and another to the left"></div>
+          <p><a href="ex-monochrome.tex">LaTeX source</a></p>
+        </article>
       </div>
     </section>
 
     <section class="alt" id="install">
       <div class="wrap">
         <h2 class="sec-title">Install &amp; source</h2>
-        <p class="sec-sub">Everything is generated from a single literate source, <code>modeltex-tables.dtx</code>. Requires <code>modeltex-base</code>. For business model canvases, use the companion <code>canvaskit</code> package. License: LPPL 1.3c or later.</p>
+        <p class="sec-sub">Everything is generated from a single literate source, <code>modeltex-tables.dtx</code>. Requires <code>modeltex-base</code> 0.6.4. For business model canvases, use the companion <code>canvaskit</code> package. License: LPPL 1.3c or later.</p>
         <div class="code-wrap">
           <button class="copy-btn" type="button" aria-label="Copy installation commands">Copy</button>
           <pre><code>latex modeltex-tables.ins

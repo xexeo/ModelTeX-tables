@@ -3,11 +3,13 @@
 %<*driver>
 \documentclass[a4paper,11pt]{ltxdoc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage{modeltex-tables}
-\usepackage{hyperref}
+\usepackage[hyperindex=false]{hyperref}
 \usepackage{fvextra}
 \fvset{breaklines,breakanywhere}
 \setlength{\emergencystretch}{2em}
+\setlength{\parindent}{0pt}
 \DefineVerbatimEnvironment{modeltexmanualcode}{Verbatim}
   {fontsize=\footnotesize,breaklines,breakanywhere,breaksymbolleft={},breaksymbolright={},breakindent=1em,numbers=left,firstnumber=last,xleftmargin=2em,xrightmargin=0pt}
 \begin{document}
@@ -17,10 +19,40 @@
 % \fi
 % \title{\textsf{modeltex-tables}\\\large Analysis tables and House of Quality}
 % \author{Geraldo Xexéo}
-% \date{Version 0.2.1}
+% \date{Version 0.3.0}
 % \maketitle
 % SWOT, GUT, RACI, CRUD, risk matrices and QFD with native LaTeX tables.
 % \tableofcontents
+% \part{Package introduction}
+% \section{Choosing a matrix}
+% SWOT organizes internal capabilities and external conditions. GUT ranks a
+% problem by gravity, urgency and trend. RACI records who is responsible,
+% accountable, consulted and informed. CRUD tracks how operations create,
+% read, update and delete data. A risk matrix combines likelihood and impact.
+% QFD relates stakeholder needs to design characteristics and can display
+% correlations within each dimension.
+%
+% The table contents, domain labels, scores and validation belong to this
+% package. LaTeX owns the central table layout, including cell alignment and
+% repeated headings. The QFD figure presents the table as one DI shape and
+% adds its correlation cells in a ModelTeX-basic view. DC records relative
+% positions using the table's measured column pitch and the configured row
+% pitch. DG draws the panel diamonds and their labels.
+%
+% \part{Models and examples}
+% \section{Minimal diagrams and tables}
+% Each call below uses the smallest set of inputs that illustrates its
+% notation. The QFD example uses the monochrome option for academic printing.
+% \VerbatimInput[fontsize=\scriptsize]{examples/minimal-body.tex}
+% \input{examples/minimal-body.tex}
+%
+% \section{Combined analysis example}
+% The examples below include multiple relationship columns, blank cells,
+% named risk levels, both QFD panels and a repeated-header table.
+% \VerbatimInput[fontsize=\scriptsize]{examples/demo-body.tex}
+% \input{examples/demo-body.tex}
+%
+% \part{User reference and verification}
 % \section{Native tables}
 % \texttt{MTAnalysisTable} uses \texttt{tabular}. \texttt{MTAnalysisLongTable}
 % uses \texttt{longtable} with a repeated header. Pass a LaTeX column specification
@@ -48,44 +80,73 @@
 % The values may be numbers, symbols or text. Importance can be included in
 % the need label. The options \Verb!label width!, \Verb!cell width!,
 % \Verb!row height! and \Verb!corner! control the geometry and corner heading.
-% Increase the row height for wrapped content.
+% Increase the row height for wrapped content so side cells follow the
+% table pitch. The defaults are 30 mm, 20 mm, 10 mm, and Needs.
+% Use \texttt{monochrome} for a print-ready QFD. The change ends with
+% the call. Set \cs{MTTablesMonochrome} within a group to use the same
+% palette for a sequence of analysis tables. The default palette preserves
+% the colored headings and risk grades.
 %
 % \Verb!\QFDRoof{i}{j}{symbol}! supplies a column pair and
 % \Verb!\QFDSide{i}{j}{symbol}! supplies a row pair. Use one-based indices
 % with \(i<j\). Each panel is optional and uses TikZ only for the triangular
-% correlations. The central matrix is a native LaTeX table in all configurations.
+% correlations. A repeated pair uses its last value. The validation phase
+% checks pairs before entering the view. The resulting panel cells are
+% emitted after the native table node. The central matrix is a native
+% LaTeX table in all configurations.
 %
-% \section{Example}
-% \input{examples/demo-body.tex}
+% \section{Verification}
+% Extract the files with \verb|latex modeltex-tables.ins|.
+% Compile this manual and the two targets below with pdfLaTeX and LuaLaTeX.
+% \begin{itemize}
+% \item Test suite: \texttt{modeltex-tables-tests.tex}.
+% \item Demonstration: \texttt{examples/demo.tex}.
+% \end{itemize}
+% The test checks that native tables stay
+% outside the view pipeline, checks the QFD view calls, tests palette
+% isolation and confirms that invalid correlations suppress drawing. The
+% QFD coordinates also appear in the standalone gallery figures.
 %
 % \section{Canvases}
 % Use \texttt{canvaskit} for the books' canvases. A model-specific canvas can be
 % defined in an optional extension with its public declaration primitives.
 % \StopEventually{}
-% \section{Implementation}
+% \part{Annotated implementation}
+% \section{Native tables and validation}
 %    \begin{modeltexmanualcode}
 %<*package>
 \NeedsTeXFormat{LaTeX2e}[2021-11-15]
-\ProvidesPackage{modeltex-tables}[2026/12/19 v0.2.1 Analysis tables and QFD]
+\ProvidesPackage{modeltex-tables}[2026/12/20 v0.3.0 Analysis tables and QFD]
 \RequirePackage{array}
 \RequirePackage{booktabs}
 \RequirePackage{longtable}
 \RequirePackage{colortbl}
-\RequirePackage{modeltex-base}
+\RequirePackage{modeltex-basic}[2026/12/20]
+%    \end{modeltexmanualcode}
+% The table and panel renderers read the same named colors. The public
+% monochrome declaration updates these aliases in the current TeX group.
+% \cs{QFDMatrix} calls it inside its own group when the option is present.
+%    \begin{modeltexmanualcode}
 \definecolor{mtTableHead}{HTML}{EBF3F5}
 \definecolor{mtQFDEdge}{HTML}{527482}
 \definecolor{mtRiskLow}{HTML}{DFF1E8}
 \definecolor{mtRiskMedium}{HTML}{FFF2CC}
 \definecolor{mtRiskHigh}{HTML}{FADFCB}
 \definecolor{mtRiskCritical}{HTML}{F6D3DB}
+\NewDocumentCommand\MTTablesMonochrome{}{%
+  \colorlet{mtTableHead}{white}%
+  \colorlet{mtQFDEdge}{black}%
+  \colorlet{mtRiskLow}{white}%
+  \colorlet{mtRiskMedium}{white}%
+  \colorlet{mtRiskHigh}{white}%
+  \colorlet{mtRiskCritical}{white}}
 \newsavebox{\mtqfdgrid}
-\newsavebox{\mtqfdside}
-\newsavebox{\mtqfdroof}
 \ExplSyntaxOn
 \msg_new:nnn {modeltex-tables}{width} {Expected~#1~matrix~cells.}
 \msg_new:nnn {modeltex-tables}{gut} {GUT~scores~must~be~integers~from~1~to~5.}
 \msg_new:nnn {modeltex-tables}{risk} {Unknown~risk~level~'#1'.}
 \msg_new:nnn {modeltex-tables}{pair} {QFD~indices~must~satisfy~1~<=~i~<~j~<=~#1.}
+\msg_new:nnn {modeltex-tables}{integer} {QFD~index~'#1'~must~be~a~positive~integer.}
 \msg_new:nnn {modeltex-tables}{empty} {The~matrix~requires~at~least~one~row~and~column.}
 
 \NewDocumentEnvironment{MTAnalysisTable}{m m}
@@ -114,6 +175,12 @@
     \end{tabular}
   }
 
+%    \end{modeltexmanualcode}
+% The three labeled matrices share a parser. The headings establish the
+% expected cell count, the row callback validates and collects cells, and
+% the final native table expands the collected rows. Grouping keeps the
+% active row command and width local. Commas nested in braces stay in cells.
+%    \begin{modeltexmanualcode}
 \seq_new:N \l__mtta_cells_seq
 \tl_new:N \l__mtta_rows_tl
 \tl_new:N \l__mtta_columns_tl
@@ -169,6 +236,10 @@
     #2
   }
 
+%    \end{modeltexmanualcode}
+% GUT evaluates the product after accepting its three bounded integer
+% scores. Its native table prints the result in the original input order.
+%    \begin{modeltexmanualcode}
 \cs_new_protected:Npn \__mtta_gut_row:nnnn #1#2#3#4
   {
     \regex_match:nnTF {\A[1-5],[1-5],[1-5]\Z} {#2,#3,#4}
@@ -188,6 +259,14 @@
 % The relationship matrix is a native tabular with wrapping m-columns.  The
 % triangular correlation panels are TikZ drawings placed relative to the node
 % that holds the table; they use the table's fixed column and row pitch.
+%    \end{modeltexmanualcode}
+% \section{QFD view and rendering}
+% The QFD parser validates the native grid and its correlations before
+% opening a view. It leaves each cell's text unexpanded and assigns every
+% declared pair a canonical key. The native grid is measured in a savebox
+% and then staged as the first shape. The remaining shapes reference its
+% corner and use the column or row pitch for their own coordinate systems.
+%    \begin{modeltexmanualcode}
 \dim_new:N \l__mtta_qfd_label_dim
 \dim_new:N \l__mtta_qfd_cell_dim
 \dim_new:N \l__mtta_qfd_row_dim
@@ -198,12 +277,15 @@
 \prop_new:N \l__mtta_qfd_roof_prop
 \prop_new:N \l__mtta_qfd_side_prop
 \tl_new:N \l__mtta_qfd_corner_tl
+\bool_new:N \l__mtta_qfd_valid_bool
 \keys_define:nn {modeltex-tables/qfd}
   {
     label~width .dim_set:N = \l__mtta_qfd_label_dim,
     cell~width .dim_set:N = \l__mtta_qfd_cell_dim,
     row~height .dim_set:N = \l__mtta_qfd_row_dim,
-    corner .tl_set:N = \l__mtta_qfd_corner_tl
+    corner .tl_set:N = \l__mtta_qfd_corner_tl,
+    monochrome .code:n = \MTTablesMonochrome,
+    monochrome .value_forbidden:n = true
   }
 \cs_new_protected:Npn \__mtta_qfd_strut:
   {\rule[\dim_eval:n{-.5\l__mtta_qfd_row_dim+.33em}]{0pt}{\l__mtta_qfd_row_dim}}
@@ -217,38 +299,52 @@
         \seq_map_inline:Nn \l__mtta_cells_seq {\tl_put_right:Nn \l__mtta_rows_tl {&\__mtta_qfd_strut: ##1}}
         \tl_put_right:Nn \l__mtta_rows_tl {\\\hline}
       }
-      {\msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
+      {\bool_set_false:N \l__mtta_qfd_valid_bool
+       \msg_error:nnx {modeltex-tables}{width}{\int_use:N \l__mtta_columns_int}}
   }
 \cs_new_protected:Npn \__mtta_qfd_collect:Nnnn #1#2#3#4
-  {\prop_put:Nnn #1 {#2/#3}{#4}}
+  {
+    \regex_match:nnTF {\A\s*[0-9]+\s*,\s*[0-9]+\s*\Z} {#2,#3}
+      {\exp_args:NNx \prop_put:Nnn #1 {\int_eval:n{#2}/\int_eval:n{#3}} {#4}}
+      {
+        \bool_set_false:N \l__mtta_qfd_valid_bool
+        \msg_error:nnn {modeltex-tables}{integer} {#2,#3}
+      }
+  }
 \cs_new_protected:Npn \__mtta_qfd_check:nn #1#2
   {\__mtta_qfd_check:w #1 \q_stop {#2}}
 \cs_new_protected:Npn \__mtta_qfd_check:w #1/#2 \q_stop #3
   {
     \bool_if:nT {\int_compare_p:n {#1<1} || \int_compare_p:n {#1>=#2} || \int_compare_p:n {#2>#3}}
-      {\msg_error:nnx {modeltex-tables}{pair}{\int_eval:n {#3}}}
-  }
-\cs_new_protected:Npn \__mtta_qfd_diamond:nnNnn #1#2#3#4#5
-  {
-    \prop_get:NnNT #3 {#4/#5} \l_tmpa_tl
       {
-        \path[draw=mtQFDEdge,fill=mtTableHead]
-          ({#1-.5},{#2}) -- ({#1},{#2+.5}) -- ({#1+.5},{#2})
-          -- ({#1},{#2-.5}) -- cycle;
-        \node[inner~sep=0pt,font=\small] at ({#1},{#2}) {\tl_use:N \l_tmpa_tl};
+        \bool_set_false:N \l__mtta_qfd_valid_bool
+        \msg_error:nnx {modeltex-tables}{pair}{\int_eval:n {#3}}
       }
   }
-\cs_new_protected:Npn \__mtta_qfd_roof_for:n #1
+\cs_new_protected:Npn \__mtta_qfd_diamond:nnnn #1#2#3#4
   {
-    \int_step_inline:nnn {#1+1}{\l__mtta_columns_int}
-      {\__mtta_qfd_diamond:nnNnn
-        {(#1+##1-1)/2}{(##1-#1)/2}\l__mtta_qfd_roof_prop{#1}{##1}}
+    \path[draw=mtQFDEdge,fill=mtTableHead]
+      ({#1-.5},{#2}) -- ({#1},{#2+.5}) -- ({#1+.5},{#2})
+      -- ({#1},{#2-.5}) -- cycle;
+    \node[inner~sep=0pt,font=\small] (#3) at ({#1},{#2}) {#4};
   }
-\cs_new_protected:Npn \__mtta_qfd_side_for:n #1
+\cs_new_protected:Npn \__mtta_qfd_roof:nnnn #1#2#3#4
+  {\__mtta_qfd_diamond:nnnn {(#1+#2-1)/2}{(#2-#1)/2}{#3}{#4}}
+\cs_new_protected:Npn \__mtta_qfd_side:nnnn #1#2#3#4
+  {\__mtta_qfd_diamond:nnnn {-(#2-#1)/2}{-(#1+#2-1)/2}{#3}{#4}}
+\cs_new_protected:Npn \__mtta_qfd_stage:w #1/#2 \q_stop #3#4#5
   {
-    \int_step_inline:nnn {#1+1}{\l__mtta_qfd_rows_int}
-      {\__mtta_qfd_diamond:nnNnn
-        {-(##1-#1)/2}{-(#1+##1-1)/2}\l__mtta_qfd_side_prop{#1}{##1}}
+    \ModelTeXStageNode {mt-qfd-#3-#1-#2}
+      {
+        \begin{scope}[shift={(mt-qfd-grid.north~west)},#4]
+          \use:c {__mtta_qfd_#3:nnnn}{#1}{#2}{mt-qfd-#3-#1-#2}{#5}
+        \end{scope}
+      }
+  }
+\cs_new_protected:Npn \__mtta_qfd_panel:nn #1#2
+  {
+    \prop_map_inline:cn {l__mtta_qfd_#1_prop}
+      {\__mtta_qfd_stage:w ##1 \q_stop {#1}{#2}{##2}}
   }
 \NewDocumentCommand\QFDMatrix{O{} m +m}
   {
@@ -257,6 +353,7 @@
       {label~width=30mm,cell~width=20mm,row~height=10mm,corner=Needs,#1}
     \small
     \tl_clear:N \l__mtta_rows_tl
+    \bool_set_true:N \l__mtta_qfd_valid_bool
     \int_zero:N \l__mtta_qfd_rows_int
     \prop_clear:N \l__mtta_qfd_roof_prop
     \prop_clear:N \l__mtta_qfd_side_prop
@@ -279,44 +376,292 @@
           {\__mtta_qfd_check:nn {##1}{\l__mtta_columns_int}}
         \prop_map_inline:Nn \l__mtta_qfd_side_prop
           {\__mtta_qfd_check:nn {##1}{\l__mtta_qfd_rows_int}}
-        \setlength\tabcolsep{4pt}
-        \renewcommand\arraystretch{1}
-        \dim_set:Nn \l__mtta_qfd_xpitch_dim
-          {\l__mtta_qfd_cell_dim+2\tabcolsep+\arrayrulewidth}
-        \dim_set:Nn \l__mtta_qfd_lpitch_dim
-          {\l__mtta_qfd_label_dim+2\tabcolsep+\arrayrulewidth}
-        \dim_set:Nn \l__mtta_qfd_ypitch_dim
-          {\l__mtta_qfd_row_dim+\arrayrulewidth}
-        \sbox{\mtqfdgrid}{
-          \begin{tabular}{|>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_label_dim}}|
-              *{\int_use:N \l__mtta_columns_int}
-              {>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_cell_dim}}|}}
-            \hline\rowcolor{mtTableHead}
-            \__mtta_qfd_strut:\bfseries\tl_use:N \l__mtta_qfd_corner_tl
-            \tl_use:N \l__mtta_columns_tl \\\hline
-            \tl_use:N \l__mtta_rows_tl
-          \end{tabular}}
-        \leavevmode
-        \begin{tikzpicture}[baseline=(grid.south)]
-          \node[anchor=north~west,inner~sep=0pt] (grid) at (0,0) {\usebox{\mtqfdgrid}};
-          \prop_if_empty:NF \l__mtta_qfd_roof_prop
-            {
-              \begin{scope}[shift={(grid.north~west)},xshift=\l__mtta_qfd_lpitch_dim,
-                  x=\l__mtta_qfd_xpitch_dim,y=\l__mtta_qfd_xpitch_dim]
-                \int_step_function:nN {\l__mtta_columns_int-1} \__mtta_qfd_roof_for:n
-              \end{scope}
-            }
-          \prop_if_empty:NF \l__mtta_qfd_side_prop
-            {
-              \begin{scope}[shift={(grid.north~west)},yshift=-\l__mtta_qfd_ypitch_dim,
-                  x=\l__mtta_qfd_ypitch_dim,y=\l__mtta_qfd_ypitch_dim]
-                \int_step_function:nN {\l__mtta_qfd_rows_int-1} \__mtta_qfd_side_for:n
-              \end{scope}
-            }
-        \end{tikzpicture}
+        \bool_if:NT \l__mtta_qfd_valid_bool
+          {\__mtta_qfd_view:}
       }
     \group_end:
+  }
+\cs_new_protected:Npn \__mtta_qfd_view:
+  {
+    \setlength\tabcolsep{4pt}
+    \renewcommand\arraystretch{1}
+    \dim_set:Nn \l__mtta_qfd_xpitch_dim
+      {\l__mtta_qfd_cell_dim+2\tabcolsep+\arrayrulewidth}
+    \dim_set:Nn \l__mtta_qfd_lpitch_dim
+      {\l__mtta_qfd_label_dim+2\tabcolsep+\arrayrulewidth}
+    \dim_set:Nn \l__mtta_qfd_ypitch_dim
+      {\l__mtta_qfd_row_dim+\arrayrulewidth}
+    \sbox{\mtqfdgrid}{
+      \begin{tabular}{|>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_label_dim}}|
+          *{\int_use:N \l__mtta_columns_int}
+          {>{\centering\arraybackslash}m{\dim_eval:n{\l__mtta_qfd_cell_dim}}|}}
+        \hline\rowcolor{mtTableHead}
+        \__mtta_qfd_strut:\bfseries\tl_use:N \l__mtta_qfd_corner_tl
+        \tl_use:N \l__mtta_columns_tl \\\hline
+        \tl_use:N \l__mtta_rows_tl
+      \end{tabular}}
+    \leavevmode
+    \begin{basicdiagram}[baseline=(mt-qfd-grid.south)]
+      \ModelTeXStageNode{mt-qfd-grid}
+        {\node[anchor=north~west,inner~sep=0pt] (mt-qfd-grid)
+           at (0,0) {\usebox{\mtqfdgrid}};}
+      \__mtta_qfd_panel:nn {roof}
+        {xshift=\l__mtta_qfd_lpitch_dim,x=\l__mtta_qfd_xpitch_dim,y=\l__mtta_qfd_xpitch_dim}
+      \__mtta_qfd_panel:nn {side}
+        {yshift=-\l__mtta_qfd_ypitch_dim,x=\l__mtta_qfd_ypitch_dim,y=\l__mtta_qfd_ypitch_dim}
+    \end{basicdiagram}
   }
 \ExplSyntaxOff
 %</package>
 %    \end{modeltexmanualcode}
+% \iffalse
+%<*minimal>
+\GUTMatrix{\GUTRow{Backup}{5}{5}{4}}
+\par\smallskip
+\SWOTMatrix{Expertise}{Cost}{Demand}{Delay}
+\par\smallskip
+\RACIMatrix{Owner}{\AnalysisRow{Approve}{A}}
+\par\smallskip
+\CRUDMatrix{Task}{\AnalysisRow{Read task}{R}}
+\par\smallskip
+\RiskMatrix{High}{\AnalysisRow{Likely}{\RiskCell{high}{High}}}
+\par\smallskip
+\QFDMatrix[monochrome]{Alerts,Records}{%
+  \QFDRow{Availability}{9,3}
+  \QFDRow{Traceability}{3,9}
+  \QFDRoof{1}{2}{+}
+  \QFDSide{1}{2}{$-$}}
+%</minimal>
+% \fi
+% \iffalse
+%<*demo>
+\subsection*{GUT}
+\GUTMatrix[Problem]{
+  \GUTRow{Missing backup}{5}{5}{4}
+  \GUTRow{Slow search}{3}{2}{3}
+}
+\subsection*{SWOT}
+\SWOTMatrix[pt]{Equipe experiente}{Pouca automação}
+  {Integração com bibliotecas}{Dependência de fornecedor}
+\subsection*{RACI and CRUD}
+\RACIMatrix{Analyst,Owner,Developer}{
+  \AnalysisRow{Review requirements}{R,A,C}
+  \AnalysisRow{Implement}{C,A,R}
+}
+\par\medskip
+\CRUDMatrix{Reader,Loan}{
+  \AnalysisRow{Register reader}{C,}
+  \AnalysisRow{Return loan}{R,U}
+}
+\subsection*{Risk matrix}
+\RiskMatrix{Low,High}{
+  \AnalysisRow{Unlikely}{\RiskCell{low}{Low},\RiskCell{medium}{Medium}}
+  \AnalysisRow{Likely}{\RiskCell{high}{High},\RiskCell{critical}{Critical}}
+}
+\newpage
+\subsection*{QFD}
+\QFDMatrix[corner=Customer need,cell width=23mm]
+  {Automation,Alerts,Records}{
+  \QFDRow{Availability (5)}{9,3,1}
+  \QFDRow{Traceability (4)}{3,9,3}
+  \QFDRow{Easy handover (2)}{1,1,9}
+  \QFDRoof{1}{2}{+}
+  \QFDRoof{1}{3}{$-$}
+  \QFDRoof{2}{3}{+}
+  \QFDSide{1}{2}{+}
+  \QFDSide{2}{3}{$-$}
+}
+\subsection*{Multipage layout}
+\begin{MTAnalysisLongTable}{ll}{Requirement & Evidence}
+  Availability & Backup restoration\\
+  Traceability & Audit trail\\
+\end{MTAnalysisLongTable}
+%</demo>
+% \fi
+% \iffalse
+%<*test>
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{modeltex-tables}
+\begin{document}
+\ifcsname MTTablesMonochrome\endcsname\else
+  \PackageError{modeltex-tables-tests}{Missing scoped monochrome palette}{}
+\fi
+\makeatletter
+\@ifpackageloaded{modeltex-basic}{}{\PackageError{modeltex-tables-tests}{Missing basic view}{}}
+\makeatother
+\newcount\MTTablesViews
+\AddToHook{env/basicdiagram/begin}{\global\advance\MTTablesViews by 1}
+\extractcolorspec{mtTableHead}\OriginalHeadingColor
+\begingroup
+  \MTTablesMonochrome
+  \extractcolorspec{mtTableHead}\ActualHeadingColor
+  \extractcolorspec{white}\ExpectedHeadingColor
+  \ifx\ActualHeadingColor\ExpectedHeadingColor\else
+    \PackageError{modeltex-tables-tests}{Headings should be white}{}
+  \fi
+  \RiskMatrix{High}{\AnalysisRow{Likely}{\RiskCell{high}{High}}}
+\endgroup\par
+\GUTMatrix{\GUTRow{Backup}{5}{5}{4}}\par
+\RACIMatrix{{Owner, delegate},Developer}{\AnalysisRow{Review}{{A, R},}}\par
+\begin{MTAnalysisLongTable}{ll}{Issue & Action}
+  Backup & Restore\\
+\end{MTAnalysisLongTable}
+\ifnum\MTTablesViews=0\else
+    \PackageError{modeltex-tables-tests}{A native matrix started a view}{}
+\fi
+\ExplSyntaxOn
+\msg_redirect_name:nnn {modeltex-tables}{pair}{warning}
+\ExplSyntaxOff
+\QFDMatrix{A,B}{\QFDRow{Unrendered}{9,3}\QFDRoof{1}{3}{invalid}}\par
+\ifnum\MTTablesViews=0\else
+    \PackageError{modeltex-tables-tests}{An invalid matrix started a view}{}
+\fi
+\QFDMatrix[monochrome]{A,B}{%
+  \QFDRow{Availability}{9,3}
+  \QFDRow{Traceability}{3,9}
+  \QFDRoof{1}{2}{+}
+  \QFDSide{1}{2}{-}}\par
+\QFDMatrix{A}{\QFDRow{Other need}{1}}\par
+\extractcolorspec{mtTableHead}\ActualHeadingColor
+\ifx\ActualHeadingColor\OriginalHeadingColor\else
+  \PackageError{modeltex-tables-tests}{Monochrome palette leaked}{}
+\fi
+\ifnum\MTTablesViews=2\else
+  \PackageError{modeltex-tables-tests}{Expected two independent QFD views}{}
+\fi
+\begin{tikzpicture}\node[draw,fill=red]{Unaffected TikZ};\end{tikzpicture}
+\end{document}
+%</test>
+% \fi
+% \iffalse
+%<*gallery-swot>
+\documentclass[border=10pt,varwidth=14.5cm]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\SWOTMatrix
+  {\textbullet~Experienced core engineering team\par\smallskip
+   \textbullet~Modular \LaTeX{} and TikZ architecture\par\smallskip
+   \textbullet~Open LPPL 1.3c licensing}
+  {\textbullet~Limited automated layout heuristics\par\smallskip
+   \textbullet~Small initial community of contributors\par\smallskip
+   \textbullet~Steep learning curve for novices}
+  {\textbullet~Growing adoption in academic writing\par\smallskip
+   \textbullet~Integration with CI/CD and Overleaf\par\smallskip
+   \textbullet~Rising demand for reproducible figures}
+  {\textbullet~Competing GUI diagramming platforms\par\smallskip
+   \textbullet~Upstream engine or package changes\par\smallskip
+   \textbullet~Fragmented documentation formats}
+\end{document}
+%</gallery-swot>
+% \fi
+% \iffalse
+%<*gallery-gut>
+\documentclass[border=10pt]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\GUTMatrix[Issue]{
+  \GUTRow{Unverified database backups}{5}{5}{4}
+  \GUTRow{Expired TLS certificate renewal}{5}{4}{3}
+  \GUTRow{Slow full-text catalog search}{3}{4}{4}
+  \GUTRow{Missing API rate-limit alerts}{3}{3}{3}
+  \GUTRow{Outdated onboarding guide}{2}{2}{3}
+}
+\end{document}
+%</gallery-gut>
+% \fi
+% \iffalse
+%<*gallery-raci>
+\documentclass[border=10pt]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\RACIMatrix[Activity]{PM,Architect,Developer,QA,Ops}{
+  \AnalysisRow{Define release scope}{A,C,I,I,I}
+  \AnalysisRow{Approve system design}{I,A,R,C,I}
+  \AnalysisRow{Implement feature branch}{I,C,R,I,I}
+  \AnalysisRow{Execute regression suite}{I,I,C,R,I}
+  \AnalysisRow{Provision staging cluster}{I,C,I,I,R}
+  \AnalysisRow{Sign off production deploy}{A,C,I,C,R}
+}
+\end{document}
+%</gallery-raci>
+% \fi
+% \iffalse
+%<*gallery-crud>
+\documentclass[border=10pt]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\CRUDMatrix[Business Process]{Customer,Order,OrderItem,Product,Invoice}{
+  \AnalysisRow{Register customer}{C,,,,}
+  \AnalysisRow{Browse product catalog}{R,,,R,}
+  \AnalysisRow{Place new order}{R,C,C,U,}
+  \AnalysisRow{Issue payment invoice}{R,U,,R,C}
+  \AnalysisRow{Cancel pending order}{,U,D,U,U}
+  \AnalysisRow{Archive discontinued item}{,,,D,}
+}
+\end{document}
+%</gallery-crud>
+% \fi
+% \iffalse
+%<*gallery-risk>
+\documentclass[border=10pt]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\RiskMatrix[Likelihood / Impact]{Negligible,Minor,Moderate,Major,Severe}{
+  \AnalysisRow{Almost certain}{%
+    \RiskCell{medium}{Medium (5)},%
+    \RiskCell{high}{High (10)},%
+    \RiskCell{high}{High (15)},%
+    \RiskCell{critical}{Critical (20)},%
+    \RiskCell{critical}{Critical (25)}}
+  \AnalysisRow{Likely}{%
+    \RiskCell{low}{Low (4)},%
+    \RiskCell{medium}{Medium (8)},%
+    \RiskCell{high}{High (12)},%
+    \RiskCell{critical}{Critical (16)},%
+    \RiskCell{critical}{Critical (20)}}
+  \AnalysisRow{Possible}{%
+    \RiskCell{low}{Low (3)},%
+    \RiskCell{medium}{Medium (6)},%
+    \RiskCell{medium}{Medium (9)},%
+    \RiskCell{high}{High (12)},%
+    \RiskCell{high}{High (15)}}
+  \AnalysisRow{Unlikely}{%
+    \RiskCell{low}{Low (2)},%
+    \RiskCell{low}{Low (4)},%
+    \RiskCell{medium}{Medium (6)},%
+    \RiskCell{medium}{Medium (8)},%
+    \RiskCell{high}{High (10)}}
+  \AnalysisRow{Rare}{%
+    \RiskCell{low}{Low (1)},%
+    \RiskCell{low}{Low (2)},%
+    \RiskCell{low}{Low (3)},%
+    \RiskCell{medium}{Medium (4)},%
+    \RiskCell{medium}{Medium (5)}}
+}
+\end{document}
+%</gallery-risk>
+% \fi
+% \iffalse
+%<*gallery-qfd>
+\documentclass[border=10pt]{standalone}
+\usepackage{modeltex-tables}
+\begin{document}
+\QFDMatrix[corner=Customer Need,label width=38mm,cell width=26mm,row height=10mm]
+  {Automation,Alerting,Audit Trail,RBAC}{
+  \QFDRow{High availability (5)}{9,9,3,1}
+  \QFDRow{Traceability (4)}{3,3,9,3}
+  \QFDRow{Least privilege (4)}{1,,3,9}
+  \QFDRow{Fast onboarding (3)}{9,1,1,3}
+  \QFDRoof{1}{2}{+}
+  \QFDRoof{1}{3}{+}
+  \QFDRoof{2}{3}{+}
+  \QFDRoof{3}{4}{++}
+  \QFDSide{1}{2}{+}
+  \QFDSide{2}{3}{+}
+  \QFDSide{3}{4}{$-$}
+}
+\end{document}
+%</gallery-qfd>
+% \fi

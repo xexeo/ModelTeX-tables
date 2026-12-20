@@ -238,13 +238,24 @@
           <div class="fig"><img src="../ex-qfd.png" alt="Casa da Qualidade QFD renderizada com triângulos de correlação no teto e na lateral"></div>
         </article>
 
+        <article class="example-card">
+          <h3>QFD em preto e branco para impressão</h3>
+          <p>A versão 0.3.0 usa o ModelTeX-basic para os painéis triangulares. As relações centrais continuam em células de uma tabela LaTeX.</p>
+          <pre><code>\QFDMatrix[monochrome]{Alerts,Records}{%
+  \QFDRow{Availability}{9,3}
+  \QFDRow{Traceability}{3,9}
+  \QFDRoof{1}{2}{+}
+  \QFDSide{1}{2}{$-$}}</code></pre>
+          <div class="fig"><img src="../ex-monochrome.png" alt="Casa da Qualidade em preto e branco com um triângulo acima e outro à esquerda"></div>
+          <p><a href="../ex-monochrome.tex">Código LaTeX</a></p>
+        </article>
       </div>
     </section>
 
     <section class="alt" id="install">
       <div class="wrap">
         <h2 class="sec-title">Instalação e código-fonte</h2>
-        <p class="sec-sub">Tudo é gerado a partir de um único arquivo de programação literária, <code>modeltex-tables.dtx</code>. Requer o <code>modeltex-base</code>. Para canvases de modelos de negócios, utilize o pacote complementar <code>canvaskit</code>. Licença: LPPL 1.3c ou posterior.</p>
+        <p class="sec-sub">Tudo é gerado a partir de um único arquivo de programação literária, <code>modeltex-tables.dtx</code>. Requer o <code>modeltex-base</code> 0.6.4. Para canvases de modelos de negócios, utilize o pacote complementar <code>canvaskit</code>. Licença: LPPL 1.3c ou posterior.</p>
         <div class="code-wrap">
           <button class="copy-btn" type="button" aria-label="Copiar comandos de instalação">Copiar</button>
           <pre><code>latex modeltex-tables.ins
