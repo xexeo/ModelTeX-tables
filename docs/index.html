@@ -12,45 +12,30 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap nav">
-      <a class="nav-brand" href="./">
-        <img src="favicon.svg" alt="modeltex-tables icon">
-        <span>ModelTeX<span class="suffix">-tables</span></span>
-      </a>
-      <nav class="nav-links">
-        <a href="#overview">Overview</a>
-        <a href="#examples">Examples</a>
-        <a href="#install">Install</a>
-        <a href="#modeltex-family-prefooter">Family</a>
-        <a class="nav-hub" href="https://xexeo.github.io/ModelTeX/">ModelTeX</a>
-        <a href="https://github.com/xexeo/ModelTeX-tables" rel="noopener" target="_blank">GitHub ↗</a>
-        <span class="lang-switch" aria-label="Language">
-          <a href="./" aria-current="page"><span class="flag flag-us"></span>EN</a>
-          <a href="pt/"><span class="flag flag-br"></span>PT-BR</a>
-        </span>
-      </nav>
-    </div>
-  </header>
-
   <main>
     <section class="hero">
       <div class="wrap">
+        <div class="hero-languages">
+          <span class="lang-switch" aria-label="Language">
+          <a href="./" aria-current="page"><span class="flag flag-us"></span>EN</a>
+          <a href="pt/"><span class="flag flag-br"></span>PT-BR</a>
+        </span>
+        </div>
         <div class="hero-logo-wrap">
           <img class="hero-logo" src="logo.png" alt="modeltex-tables logo">
+        </div>
+        <h1>Analysis matrices and House of Quality in native LaTeX</h1>
+        <p class="lead">Typeset SWOT, GUT, RACI, CRUD, Risk Matrices, and QFD (House of Quality) directly from concise semantic macros built on native <code>tabular</code>, <code>booktabs</code>, and <code>longtable</code>—with optional TikZ triangular correlation panels for QFD.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/xexeo/ModelTeX-tables">GitHub</a>
+          <a class="btn btn-secondary" href="manual.pdf">Manual</a>
+          <a class="btn btn-secondary" href="#quick-reference">Quick Reference</a>
+          <a class="btn btn-secondary" href="https://xexeo.github.io/ModelTeX/">ModelTeX</a>
         </div>
         <div class="badges">
           <span class="badge stable">v0.1.0</span>
           <span class="badge neutral">LaTeX / TikZ</span>
           <span class="badge neutral">LPPL 1.3c</span>
-        </div>
-        <h1>Analysis matrices and House of Quality in native LaTeX</h1>
-        <p class="lead">Typeset SWOT, GUT, RACI, CRUD, Risk Matrices, and QFD (House of Quality) directly from concise semantic macros built on native <code>tabular</code>, <code>booktabs</code>, and <code>longtable</code>—with optional TikZ triangular correlation panels for QFD.</p>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="manual.pdf">Manual (PDF)</a>
-          <a class="btn btn-secondary" href="demo.pdf">Demo (PDF)</a>
-          <a class="btn btn-secondary" href="modeltex-tables.sty" download>Download .sty</a>
-          <a class="btn btn-secondary" href="https://github.com/xexeo/ModelTeX-tables" rel="noopener" target="_blank">GitHub ↗</a>
         </div>
       </div>
     </section>
@@ -265,6 +250,20 @@ lualatex modeltex-tables.dtx</code></pre>
       </div>
     </section>
 
+    <section class="alt" id="quick-reference">
+      <div class="wrap">
+        <h2 class="sec-title">Quick Reference</h2>
+        <p>Load the package in the preamble. The example below uses <code>\QFDMatrix</code>, <code>\QFDRow</code>, <code>\QFDRoof</code>, <code>\QFDSide</code>.</p>
+        <pre><code>\usepackage{modeltex-tables}
+
+\QFDMatrix[monochrome]{Alerts,Records}{%
+  \QFDRow{Availability}{9,3}
+  \QFDRow{Traceability}{3,9}
+  \QFDRoof{1}{2}{+}
+  \QFDSide{1}{2}{$-$}}</code></pre>
+        <p><a href="manual.pdf">Full command list in the manual</a> · <a href="demo.pdf">Demo (PDF)</a> · <a href="modeltex-tables.sty">Download .sty</a></p>
+      </div>
+    </section>
   </main>
 
   <script>
