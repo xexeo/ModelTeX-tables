@@ -3,12 +3,21 @@
 \askforoverwritefalse
 \preamble
 Copyright (C) 2026 Geraldo Xexéo. LPPL 1.3c or later.
-Generated file. Edit the dtx source.
+Generated file. Edit modeltex-tables.dtx instead.
 \endpreamble
-\generate{\file{modeltex-tables.sty}{\from{modeltex-tables.dtx}{package}}}
+\generate{\file{modeltex-table-basic.sty}{\from{modeltex-tables.dtx}{tablebasic}}
+          \file{modeltex-tables.sty}{\from{modeltex-tables.dtx}{package}}}
 \nopreamble\nopostamble
 \generate{\file{examples/minimal-body.tex}{\from{modeltex-tables.dtx}{minimal}}
           \file{examples/demo-body.tex}{\from{modeltex-tables.dtx}{demo}}
+          \file{examples/tb-minimal.tex}{\from{modeltex-tables.dtx}{tb-minimal}}
+          \file{examples/tb-spans.tex}{\from{modeltex-tables.dtx}{tb-spans}}
+          \file{examples/tb-complex.tex}{\from{modeltex-tables.dtx}{tb-complex}}
+          \file{examples/tb-mono.tex}{\from{modeltex-tables.dtx}{tb-mono}}
+          \file{examples/tb-multipage.tex}{\from{modeltex-tables.dtx}{tb-multipage}}
+          \file{examples/tb-panels.tex}{\from{modeltex-tables.dtx}{tb-panels}}
+          \file{examples/tb-publication.tex}{\from{modeltex-tables.dtx}{tb-publication}}
+          \file{modeltex-table-basic-tests.tex}{\from{modeltex-tables.dtx}{tablebasictest}}
           \file{modeltex-tables-tests.tex}{\from{modeltex-tables.dtx}{test}}
           \file{examples/ex-swot.tex}{\from{modeltex-tables.dtx}{gallery-swot}}
           \file{examples/ex-gut.tex}{\from{modeltex-tables.dtx}{gallery-gut}}
